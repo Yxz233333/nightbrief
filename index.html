@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>夜航 · 今日情报</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1130px;padding:0 5% 60px;background:#080f1e;color:#edf5ff;font:15px/1.6 system-ui,sans-serif}header,h2,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:76px}strong{font-size:21px;letter-spacing:3px}small,a,button,footer{font:13px system-ui;color:#9db1ce}a,button{color:#79dfed;text-decoration:none;cursor:pointer}button{background:none;border:0;padding:7px}button:hover,a:hover{color:white}i{color:#64ead9;font-style:normal}article{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#132744,#205586);border-radius:20px;padding:32px}svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1}h1{margin:3px 0 18px;font-size:36px;letter-spacing:3px}input[type=search]{width:min(360px,100%);background:#09172cd9;color:white;padding:13px 17px;border:1px solid #507190;border-radius:11px;font-size:16px}input::placeholder{color:#aec2dd}h2{font-size:19px;margin:30px 0 14px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card,.row,aside{background:#111e33;border:1px solid #213450;border-radius:14px;padding:16px 20px}.card div{display:flex;justify-content:space-between;align-items:center;margin-top:7px}b{font: bold 28px monospace;letter-spacing:4px;color:#75e9e1}.row{margin-bottom:8px;justify-content:start;flex-wrap:wrap}.row em{width:110px;font-style:normal;font-weight:600}label{font-size:14px;border-radius:8px;padding:7px 11px;background:#1b2d47;cursor:pointer}label:has(:checked){color:#70e2cf;background:#143c43}input{accent-color:#68e7d8;vertical-align:middle}footer{margin-top:25px}aside a{display:block;padding:6px 0}#err{color:#ffc786}
+@media(max-width:730px){section{grid-template-columns:repeat(2,1fr)}.row em{width:100%}.card,.row{padding:13px}article{padding:21px}svg{right:-65px;opacity:.7}h1{font-size:28px}h2{font-size:16px}b{font-size:22px;letter-spacing:2px}header small{font-size:11px}.card button{padding:4px}footer{flex-wrap:wrap}}
+</style>
+<header><strong><i>◢</i> 夜航</strong><small id="clock"></small></header>
+<article><svg viewBox="0 0 550 220" aria-hidden="true">
+<defs><radialGradient id="glow"><stop stop-color="#7dfcff" stop-opacity=".65"/><stop offset="1" stop-color="#55bfff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="370" cy="93" r="159" fill="url(#glow)"/><circle cx="370" cy="93" r="55" fill="#abeeff"/>
+<path fill="#3274a0" d="M90 220L255 100 302 137 365 112 395 129 505 65 550 99V220"/>
+<path fill="#184674" d="M0 220L204 125 260 158 347 134 418 165 550 95V220"/>
+<path fill="#0c2341" d="M0 220L167 164 300 202 413 160 447 169 550 123V220"/>
+<path d="M74 141Q160 11 311 61" fill="none" stroke="#afeaff" stroke-dasharray="4 6"/><path fill="white" d="M296 50L327 65 289 68 307 62Z"/>
+</svg><small style="color:#93e6f6;letter-spacing:3px">NIGHT BRIEF</small><h1>今日情报</h1><input type=search id=q placeholder="搜索地图、地点或速报" aria-label="搜索情报"></article>
+<div id=err></div><main id=app></main><footer>北京时间 · 每 5 分钟检查更新<button id=refresh>↻ 立即刷新</button></footer>
+<script>
+const $=id=>document.getElementById(id),day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
+let data,date=''
+function add(parent,tag,value='',cls=''){let el=document.createElement(tag);el.textContent=value;el.className=cls;parent.append(el);return el}
+function link(parent,label,url){let a=add(parent,'a',label+' ↗');if(/^https:\/\//.test(url))a.href=url;a.target='_blank';a.rel='noopener'}
+function draw(){
+date=day();$('clock').textContent=date+'  /  '+new Date().toLocaleDateString('zh-CN',{weekday:'long',timeZone:'Asia/Shanghai'})
+if(!data)return
+let root=$('app'),match=s=>s.toLowerCase().includes($('q').value.trim().toLowerCase())
+root.replaceChildren()
+let h=add(root,'h2','三角洲行动 · 每日密码');link(h,data.date===date?'密码来源':'等待今日数据',data.source)
+let grid=add(root,'section')
+for(let [map,code] of Object.entries(data.codes)){
+if(!match('三角洲行动 每日密码 '+map))continue
+let card=add(grid,'div',map,'card'),line=add(card,'div')
+if(data.date!==date||!/^\d{4}$/.test(code)){add(line,'small','待更新');continue}
+add(line,'b',code);let btn=add(line,'button','复制')
+btn.onclick=async()=>{if(day()!==date)return draw();try{await navigator.clipboard.writeText(code);btn.textContent='已复制'}catch{btn.textContent='请手动复制'}setTimeout(()=>btn.textContent='复制',1600)}
+}
+if(!grid.childElementCount){grid.remove();h.remove()}
+let title=add(root,'h2',data.event),count=add(title,'small'),list=add(root,'div'),total=0,n=0
+for(let [map,spots] of Object.entries(data.spots)){
+let row=add(list,'div','','row');add(row,'em',map)
+for(let spot of spots){
+let key=[data.event,map,spot].join('/'),done=localStorage.getItem(key)==='1'
+total++;if(done)n++
+if(!match('三角洲行动 圣诞树 '+key))continue
+let label=add(row,'label'),box=add(label,'input');box.type='checkbox';box.checked=done;label.append(' '+spot)
+box.onchange=()=>{localStorage.setItem(key,box.checked?'1':'0');draw()}
+}
+if(row.children.length===1)row.remove()
+}
+count.textContent=n+' / '+total+' 已找到'
+if(!list.childElementCount){title.remove();list.remove()}else{
+let bar=add(root,'footer');link(bar,'查看点位图解',data.guide);add(bar,'button','重置本机进度').onclick=()=>{if(confirm('清空本次活动的全部勾选？')){for(let k of Object.keys(localStorage))if(k.startsWith(data.event+'/'))localStorage.removeItem(k);draw()}}
+}
+let news=data.news.filter(x=>match(x.slice(0,2).join(' ')))
+if(news.length){add(root,'h2','更多速报');let box=add(root,'aside');for(let [t,s,u] of news)link(box,t+' · '+s,u)}
+if(!root.childElementCount)add(root,'aside','没有匹配的情报，请换个关键词。')
+}
+async function update(){try{let r=await fetch('today.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();data=await r.json();$('err').textContent='';draw()}catch{$('err').textContent='刷新失败，请稍后重试。'}}
+$('q').oninput=draw;$('refresh').onclick=update;draw();update();setInterval(update,300000);setInterval(()=>{if(day()!==date){draw();update()}},1000);document.onvisibilitychange=()=>{if(!document.hidden)draw()}
+</script></html>
