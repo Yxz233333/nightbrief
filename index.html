@@ -2,6 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1130px;padding:0 5% 60px;background:#080f1e;color:#edf5ff;font:15px/1.6 system-ui,sans-serif}header,h2,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:76px}strong{font-size:21px;letter-spacing:3px}small,a,button,footer{font:13px system-ui;color:#9db1ce}a,button{color:#79dfed;text-decoration:none;cursor:pointer}button{background:none;border:0;padding:7px}button:hover,a:hover{color:white}i{color:#64ead9;font-style:normal}article{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#132744,#205586);border-radius:20px;padding:32px}svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1}h1{margin:3px 0 18px;font-size:36px;letter-spacing:3px}input[type=search]{width:min(360px,100%);background:#09172cd9;color:white;padding:13px 17px;border:1px solid #507190;border-radius:11px;font-size:16px}input::placeholder{color:#aec2dd}h2{font-size:19px;margin:30px 0 14px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card,.row,aside{background:#111e33;border:1px solid #213450;border-radius:14px;padding:16px 20px}.card div{display:flex;justify-content:space-between;align-items:center;margin-top:7px}b{font: bold 28px monospace;letter-spacing:4px;color:#75e9e1}.row{margin-bottom:8px;justify-content:start;flex-wrap:wrap}.row em{width:110px;font-style:normal;font-weight:600}label{font-size:14px;border-radius:8px;padding:7px 11px;background:#1b2d47;cursor:pointer}label:has(:checked){color:#70e2cf;background:#143c43}input{accent-color:#68e7d8;vertical-align:middle}footer{margin-top:25px}aside a{display:block;padding:6px 0}#err{color:#ffc786}
 @media(max-width:730px){section{grid-template-columns:repeat(2,1fr)}.row em{width:100%}.card,.row{padding:13px}article{padding:21px}svg{right:-65px;opacity:.7}h1{font-size:28px}h2{font-size:16px}b{font-size:22px;letter-spacing:2px}header small{font-size:11px}.card button{padding:4px}footer{flex-wrap:wrap}}
+.fair{background:linear-gradient(110deg,#12283b,#111d32);border:1px solid #28435a;border-radius:14px;padding:16px}.fair section{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}.goods{background:#19364a;padding:12px;border-radius:10px;border-left:3px solid #66dbcc}.goods i{display:block;font-size:16px;font-weight:600}.loot{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.loot span{background:#20314b;border-radius:7px;padding:5px 9px;font-size:13px}.fair summary{cursor:pointer;color:#bdd5ec}.fair small{display:block}
 </style>
 <header><strong><i>◢</i> 夜航</strong><small id="clock"></small></header>
 <article><svg viewBox="0 0 550 220" aria-hidden="true">
@@ -11,7 +12,7 @@
 <path fill="#184674" d="M0 220L204 125 260 158 347 134 418 165 550 95V220"/>
 <path fill="#0c2341" d="M0 220L167 164 300 202 413 160 447 169 550 123V220"/>
 <path d="M74 141Q160 11 311 61" fill="none" stroke="#afeaff" stroke-dasharray="4 6"/><path fill="white" d="M296 50L327 65 289 68 307 62Z"/>
-</svg><small style="color:#93e6f6;letter-spacing:3px">NIGHT BRIEF</small><h1>今日情报</h1><input type=search id=q placeholder="搜索地图、地点或速报" aria-label="搜索情报"></article>
+</svg><small style="color:#93e6f6;letter-spacing:3px">NIGHT BRIEF</small><h1>今日情报</h1><input type=search id=q placeholder="搜索地图、集市物品或速报" aria-label="搜索情报"></article>
 <div id=err></div><main id=app></main><footer>北京时间 · 每 5 分钟检查更新<button id=refresh>↻ 立即刷新</button></footer>
 <script>
 const $=id=>document.getElementById(id),day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
@@ -33,6 +34,33 @@ add(line,'b',code);let btn=add(line,'button','复制')
 btn.onclick=async()=>{if(day()!==date)return draw();try{await navigator.clipboard.writeText(code);btn.textContent='已复制'}catch{btn.textContent='请手动复制'}setTimeout(()=>btn.textContent='复制',1600)}
 }
 if(!grid.childElementCount){grid.remove();h.remove()}
+let m=data.market
+if(m){
+let live=Date.now()>=Date.parse(m.start)&&Date.now()<Date.parse(m.end)
+let base='三角洲行动 本周一个亿 集市物品 '
+let goods=live?m.items.filter(x=>match(base+'收集品 '+x.join(' '))):[]
+let loot=live?m.rewards.filter(x=>match(base+'兑换奖励 '+x)):[]
+if(goods.length||loot.length||match(base)){
+let head=add(root,'h2','集市物品');link(head,'查看来源',m.source)
+let panel=add(root,'div','','fair')
+if(!live)add(panel,'small','等待新一期集市数据')
+else{
+let fmt=t=>new Date(t+28800000).toISOString().slice(5,16).replace('T',' ').replace('-','/')
+add(panel,'small',fmt(Date.parse(m.start))+' 至 '+fmt(Date.parse(m.end)-60000)+' · 北京时间')
+if(goods.length){
+let cards=add(panel,'section')
+for(let [name,kind] of goods){let card=add(cards,'div','','goods');add(card,'small',kind);add(card,'i',name)}
+}
+if(loot.length){
+let details=add(panel,'details');details.open=true
+add(details,'summary','兑换奖励 · '+loot.length+' 项')
+let tray=add(details,'div','','loot')
+for(let name of loot)add(tray,'span',name)
+}
+add(panel,'small','入口：部门 → 军需处 → 研发部门 → 集市').style.marginTop='12px'
+}
+}
+}
 let title=add(root,'h2',data.event),count=add(title,'small'),list=add(root,'div'),total=0,n=0
 for(let [map,spots] of Object.entries(data.spots)){
 let row=add(list,'div','','row');add(row,'em',map)
@@ -54,5 +82,5 @@ if(news.length){add(root,'h2','更多速报');let box=add(root,'aside');for(let 
 if(!root.childElementCount)add(root,'aside','没有匹配的情报，请换个关键词。')
 }
 async function update(){try{let r=await fetch('today.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();data=await r.json();$('err').textContent='';draw()}catch{$('err').textContent='刷新失败，请稍后重试。'}}
-$('q').oninput=draw;$('refresh').onclick=update;draw();update();setInterval(update,300000);setInterval(()=>{if(day()!==date){draw();update()}},1000);document.onvisibilitychange=()=>{if(!document.hidden)draw()}
+$('q').oninput=draw;$('refresh').onclick=update;draw();update();setInterval(update,300000);setInterval(()=>{if(day()!==date||[data?.market?.start,data?.market?.end].some(t=>Date.now()>=Date.parse(t)&&Date.now()-Date.parse(t)<1100)){draw();update()}},1000);document.onvisibilitychange=()=>{if(!document.hidden)draw()}
 </script></html>
